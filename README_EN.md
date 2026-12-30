@@ -22,23 +22,23 @@ Sora (空盒) is a personal cloud drive built on the [Cloudreve](https://github.
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/site-hero.jpg" alt="Home page"><br>Home page</td>
-    <td align="center" width="33%"><img src="docs/screenshots/site-features.jpg" alt="Features"><br>Features</td>
-    <td align="center" width="33%"><img src="docs/screenshots/site-store.jpg" alt="Store"><br>Store</td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/files.jpg" alt="My files"><br>My files</td>
     <td align="center" width="33%"><img src="docs/screenshots/appearance.jpg" alt="Theme and accent color"><br>Theme and accent color</td>
+    <td align="center" width="33%"><img src="docs/screenshots/files.jpg" alt="My files"><br>My files</td>
+  </tr>
+  <tr>
     <td align="center" width="33%"><img src="docs/screenshots/navigation.jpg" alt="Navigation drawer"><br>Navigation drawer</td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/site-opensource.jpg" alt="Open source"><br>Open source</td>
+    <td align="center" width="33%"><img src="docs/screenshots/share.jpg" alt="Share page"><br>Share page</td>
     <td align="center" width="33%"><img src="docs/screenshots/about.jpg" alt="About"><br>About</td>
-    <td align="center" width="33%"><img src="docs/screenshots/shop.jpg" alt="Shop"><br>Shop</td>
   </tr>
   <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shop.jpg" alt="Shop"><br>Shop</td>
     <td align="center" width="33%"><img src="docs/screenshots/admin-home.jpg" alt="Dashboard"><br>Dashboard</td>
     <td align="center" width="33%"><img src="docs/screenshots/admin-sora.jpg" alt="Sora"><br>Sora</td>
+  </tr>
+  <tr>
     <td align="center" width="33%"><img src="docs/screenshots/admin-settings.jpg" alt="Settings"><br>Settings</td>
+    <td align="center" width="33%"><img src="docs/screenshots/admin-orders.jpg" alt="Orders"><br>Orders</td>
+    <td align="center" width="33%"><img src="docs/screenshots/admin-event.jpg" alt="Events"><br>Events</td>
   </tr>
 </table>
 

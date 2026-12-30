@@ -22,23 +22,23 @@
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/site-hero.jpg" alt="官网首页"><br>官网首页</td>
-    <td align="center" width="33%"><img src="docs/screenshots/site-features.jpg" alt="官网功能"><br>官网功能</td>
-    <td align="center" width="33%"><img src="docs/screenshots/site-store.jpg" alt="盒子商店"><br>盒子商店</td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/files.jpg" alt="我的文件"><br>我的文件</td>
     <td align="center" width="33%"><img src="docs/screenshots/appearance.jpg" alt="显示模式与主题色"><br>显示模式与主题色</td>
+    <td align="center" width="33%"><img src="docs/screenshots/files.jpg" alt="我的文件"><br>我的文件</td>
+  </tr>
+  <tr>
     <td align="center" width="33%"><img src="docs/screenshots/navigation.jpg" alt="导航抽屉"><br>导航抽屉</td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/site-opensource.jpg" alt="开源区"><br>开源区</td>
+    <td align="center" width="33%"><img src="docs/screenshots/share.jpg" alt="分享页"><br>分享页</td>
     <td align="center" width="33%"><img src="docs/screenshots/about.jpg" alt="关于"><br>关于</td>
-    <td align="center" width="33%"><img src="docs/screenshots/shop.jpg" alt="商店"><br>商店</td>
   </tr>
   <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/shop.jpg" alt="商店"><br>商店</td>
     <td align="center" width="33%"><img src="docs/screenshots/admin-home.jpg" alt="面板首页"><br>面板首页</td>
     <td align="center" width="33%"><img src="docs/screenshots/admin-sora.jpg" alt="空盒 Sora"><br>空盒 Sora</td>
+  </tr>
+  <tr>
     <td align="center" width="33%"><img src="docs/screenshots/admin-settings.jpg" alt="参数设置"><br>参数设置</td>
+    <td align="center" width="33%"><img src="docs/screenshots/admin-orders.jpg" alt="订单"><br>订单</td>
+    <td align="center" width="33%"><img src="docs/screenshots/admin-event.jpg" alt="事件"><br>事件</td>
   </tr>
 </table>
 
