@@ -1,6 +1,6 @@
 <h1 align="center">Sora (M3E)</h1>
 
-<p align="center"><b>Cloudreve with its entire frontend UI rebuilt in Material Design 3 Expressive</b></p>
+<p align="center"><b>Cloudreve community edition with self-written Pro features and a public website</b></p>
 
 <p align="center">
   <a href="https://sora.tomato.loan"><b>Website sora.tomato.loan</b></a> ·
@@ -11,22 +11,45 @@
 <p align="center">
   <img alt="Sora" src="https://img.shields.io/badge/Sora-1.0.0-2f6aa6">
   <img alt="Based on Cloudreve" src="https://img.shields.io/badge/based%20on-Cloudreve%204.20.0-0b57d0">
-  <img alt="UI" src="https://img.shields.io/badge/UI-Material%20Design%203%20Expressive-6750a4">
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-6b7280">
 </p>
 
-Sora (空盒) is a personal cloud drive built on the [Cloudreve](https://github.com/cloudreve/cloudreve) community edition **4.20.0** (commit `4ed77c1`). **Its core change is a complete frontend UI rebuild in Material Design 3 Expressive (M3E).** Frontend and backend live in this repository: the Go backend at the root and the React frontend in `assets/`. On top of that it adds daily check-in, in-site mail, third-party sign-in, value-added services and paid shares.
+Sora (空盒) is a personal cloud drive built on the [Cloudreve](https://github.com/cloudreve/cloudreve) community edition **4.20.0** (commit `4ed77c1`). Pro features missing from the community edition were written from scratch by the developer, and a public website was added; the frontend UI was also redone in Material Design 3 Expressive (M3E). Frontend and backend live in this repository: the Go backend at the root and the React frontend in `assets/`.
 
-## The M3E frontend
+## Added features
 
-Not a recolor. Every page was redone against the [M3 Expressive](https://m3.material.io/blog/building-with-m3-expressive) guidance:
+**Self-written Pro features**
 
-- **Dynamic color**: a full M3 tonal palette from a seed color, consistent across light, dark and the site theme, including the admin panel
-- **Shape**: the M3E shape library (Cookie, Clover, Pill and more) for avatars, hero cards and illustrations, with corners that morph on press
-- **Spring motion**: standard and expressive spring tokens, used only where a change deserves physicality (expanding, switching, page transitions), and respecting reduced motion
-- **New components**: connected button groups, segmented lists, split buttons and emphasized headlines
-- **Mobile**: menus, dialogs, search, file and task lists re-laid out for small screens, without overflow at the largest font size
-- **Coverage**: sign-in, files, shares, tasks, settings, every admin page, and the landing page
+- Value-added services: points, storage packs, membership groups (reverted on expiry), redeem codes and orders, paid online via EPay or with points
+- Paid shares: put a price on a share, the sharer earns points, anonymous purchase supported
+- Third-party sign-in: OIDC, GitHub and QQ, with auto sign-up and avatar sync
+- Storage: several storage policies and load-balanced policies per group, per-folder storage policy, storage policy relocation, node choice for users
+- Audit log and share abuse reports
+- Sign-up email domain allow/block lists, over-quota reminder and freeze grace period
+
+**Website**
+
+- Public home page (features, shop, FAQ, open source, site owner)
+- "About" page in the side bar, titled after the site name; owner nickname, avatar, introduction and social links are set in the dashboard
+
+**Other additions**
+
+- Daily check-in that adds storage, kept cumulatively
+- In-site mail and announcements to everyone, with read status
+- Default shortcuts for new users, site announcement pop-up, feedback and forum links
+- Icon picker that browses icon sets or searches all of them (data from Iconify), used for social links, custom navigation, file icons and custom properties
+- The dashboard summary shows the Sora version and changelog
+
+**Fixed**
+
+- Every page refused to scroll on phones after tapping a file path in a task
+- Raw translation keys in the storage policy relocation progress
+
+Full history: [CHANGELOG.md](CHANGELOG.md).
+
+## Material Design 3 Expressive (M3E) frontend
+
+The frontend UI was redone against the [M3 Expressive](https://m3.material.io/blog/building-with-m3-expressive) guidance: dynamic color, M3E shapes and shape morphing, spring motion, new components such as connected button groups and segmented lists, and reworked phone layouts, across the user pages, the admin panel and the website.
 
 > **AI-assisted development**: the Sora changes were written and reviewed with the help of **Claude Opus 5.5**. Every change was confirmed and tested by the developer before it was merged.
 
@@ -41,34 +64,6 @@ Not a recolor. Every page was redone against the [M3 Expressive](https://m3.mate
 
 Internally the program still reports Cloudreve `4.20.0` (database migrations and the static bundle check depend on it). The Sora version, `1.0.0`, is tracked separately and shown on the dashboard summary.
 
-## What changed from Cloudreve 4.20.0
-
-**Added**
-
-- Daily check-in that adds storage, kept cumulatively
-- In-site mail and announcements to everyone, with read status
-- Third-party sign-in: OIDC, GitHub and QQ, with auto sign-up and avatar sync
-- Value-added services: points, storage packs, membership groups (reverted on expiry), redeem codes and orders, paid online via EPay or with points
-- Paid shares: put a price on a share, the sharer earns points, anonymous purchase supported
-- Several storage policies and load-balanced policies per group, per-folder storage policy, storage policy relocation, node choice for users
-- Sign-up email domain allow/block lists, default shortcuts for new users, over-quota reminder and freeze grace period, site announcement pop-up, feedback and forum links
-- Audit log and share abuse reports
-- Public home page (features, shop, FAQ, open source, site owner)
-- "About" page in the side bar, titled after the site name; owner nickname, avatar, introduction and social links are set in the dashboard
-- Icon picker that browses icon sets or searches all of them (data from Iconify), used for social links, custom navigation, file icons and custom properties
-
-**Improved**
-
-- The whole frontend redesigned in Material Design 3 Expressive: dynamic accent colours, dark mode, shape morphing, spring motion, connected button groups, segmented lists, page transitions
-- Phone layouts rebuilt; the dashboard summary shows the Sora version and changelog
-
-**Fixed**
-
-- Every page refused to scroll on phones after tapping a file path in a task
-- Raw translation keys in the storage policy relocation progress
-
-Full history: [CHANGELOG.md](CHANGELOG.md).
-
 ## Deploy
 
 Step-by-step guide (Chinese): **[docs/deploy.md](docs/deploy.md)**. The short version:
@@ -79,7 +74,7 @@ Requires Go 1.26, Node.js 20+, Yarn 1.x and zip.
 
 ```bash
 git clone https://github.com/tomato-loan/Sora-M3E.git
-cd Sora
+cd Sora-M3E
 
 # Frontend: build and pack into the backend (the version must be 4.20.0 to match the backend)
 bash .build/build-assets.sh 4.20.0
