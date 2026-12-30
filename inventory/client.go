@@ -10,10 +10,12 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	_ "github.com/cloudreve/Cloudreve/v4/ent/runtime"
+	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/inventory/debug"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	_ "github.com/go-sql-driver/mysql"
 	_ "github.com/lib/pq"
@@ -38,6 +40,42 @@ func InitializeDBClient(l logging.Logger,
 		}
 	} else {
 		l.Info("Database schema is up to date.")
+	}
+
+	// 空盒 Sora: extra tables and settings for check-in and in-site mail.
+	for k, v := range sora.DefaultSettings {
+		if n, err := client.Setting.Query().Where(setting.Name(k)).Count(ctx); err == nil && n == 0 {
+			if _, err := client.Setting.Create().SetName(k).SetValue(v).Save(ctx); err != nil {
+				l.Warning("Failed to insert setting %q: %s", k, err)
+			}
+		}
+	}
+	// 空盒 Sora batch D: enable link/unlink account audit types on existing installs (once).
+	if n, err := client.Setting.Query().Where(setting.Name("sora_audit_types_d")).Count(ctx); err == nil && n == 0 {
+		if st, err := client.Setting.Query().Where(setting.Name(sora.SettingAuditTypes)).First(ctx); err == nil {
+			_, _ = client.Setting.UpdateOne(st).SetValue(sora.AddAuditTypes(st.Value, sora.AuditLinkAccount, sora.AuditUnlinkAccount)).Save(ctx)
+		}
+		_, _ = client.Setting.Create().SetName("sora_audit_types_d").SetValue("1").Save(ctx)
+	}
+	// 空盒 Sora batch E: enable VAS audit types on existing installs (once).
+	if n, err := client.Setting.Query().Where(setting.Name("sora_audit_types_e")).Count(ctx); err == nil && n == 0 {
+		if st, err := client.Setting.Query().Where(setting.Name(sora.SettingAuditTypes)).First(ctx); err == nil {
+			_, _ = client.Setting.UpdateOne(st).SetValue(sora.AddAuditTypes(st.Value, sora.AuditPaymentCreated, sora.AuditPointsChange,
+				sora.AuditPaymentPaid, sora.AuditPaymentFulfilled, sora.AuditFulfillFailed, sora.AuditStorageAdded, sora.AuditGroupChanged,
+				sora.AuditRedeemGiftCode)).Save(ctx)
+		}
+		_, _ = client.Setting.Create().SetName("sora_audit_types_e").SetValue("1").Save(ctx)
+	}
+	// 空盒 Sora batch F: enable over-quota / paid share audit types on existing installs (once).
+	if n, err := client.Setting.Query().Where(setting.Name("sora_audit_types_f")).Count(ctx); err == nil && n == 0 {
+		if st, err := client.Setting.Query().Where(setting.Name(sora.SettingAuditTypes)).First(ctx); err == nil {
+			_, _ = client.Setting.UpdateOne(st).SetValue(sora.AddAuditTypes(st.Value, sora.AuditUserExceedQuotaNotified,
+				sora.AuditUserFrozen, sora.AuditUserUnfrozen, sora.AuditSharePurchased)).Save(ctx)
+		}
+		_, _ = client.Setting.Create().SetName("sora_audit_types_f").SetValue("1").Save(ctx)
+	}
+	if err := sora.Init(ctx); err != nil {
+		return nil, fmt.Errorf("failed to init sora tables: %w", err)
 	}
 
 	//createMockData(client, ctx)
@@ -113,6 +151,7 @@ func NewRawEntClient(l logging.Logger, config conf.ConfigProvider) (*ent.Client,
 	}
 	// Set connection pool
 	db := client.DB()
+	sora.SetDB(db, string(confDBType))
 	db.SetMaxIdleConns(50)
 	if confDBType == "sqlite" || confDBType == "UNSET" {
 		db.SetMaxOpenConns(1)

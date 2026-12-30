@@ -86,7 +86,7 @@ func NewRemoteDownloadTask(ctx context.Context, src string, srcFile, dst string)
 		SrcUri:     src,
 		SrcFileUri: srcFile,
 		Dst:        dst,
-		NodeState:  NodeState{},
+		NodeState:  soraNodeStateFromCtx(ctx),
 	}
 	stateBytes, err := json.Marshal(state)
 	if err != nil {

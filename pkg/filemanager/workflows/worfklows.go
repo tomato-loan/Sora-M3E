@@ -1,6 +1,7 @@
 package workflows
 
 import (
+	"slices"
 	"context"
 	"fmt"
 	"path"
@@ -21,6 +22,8 @@ const (
 
 type NodeState struct {
 	NodeID int `json:"node_id"`
+	// 空盒 Sora: nodes allowed by the owner's group (empty = all).
+	SoraAllowed []int `json:"sora_allowed_nodes,omitempty"`
 
 	progress queue.Progresses
 }
@@ -32,7 +35,7 @@ func allocateNode(ctx context.Context, dep dependency.Dep, state *NodeState, cap
 		return nil, fmt.Errorf("failed to get node pool: %w", err)
 	}
 
-	node, err := np.Get(ctx, capability, state.NodeID)
+	node, err := cluster.SoraGetNode(ctx, np, capability, state.NodeID, state.SoraAllowed)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get node: %w", err)
 	}
@@ -59,4 +62,25 @@ func prepareTempFolder(ctx context.Context, dep dependency.Dep, t queue.Task) (s
 
 	dep.Logger().Info("Temp folder created: %s", tempPath)
 	return tempPath, nil
+}
+
+// 空盒 Sora: node preference passed from task creation.
+type SoraNodeCtx struct{}
+
+// SoraWithNode stores the node state (preferred node + allowed nodes) for new tasks in ctx.
+func SoraWithNode(ctx context.Context, preferred int, allowed []int, allowSelect bool) context.Context {
+	if !allowSelect {
+		preferred = 0
+	}
+	if preferred > 0 && len(allowed) > 0 && !slices.Contains(allowed, preferred) {
+		preferred = 0
+	}
+	return context.WithValue(ctx, SoraNodeCtx{}, NodeState{NodeID: preferred, SoraAllowed: allowed})
+}
+
+func soraNodeStateFromCtx(ctx context.Context) NodeState {
+	if s, ok := ctx.Value(SoraNodeCtx{}).(NodeState); ok {
+		return s
+	}
+	return NodeState{}
 }

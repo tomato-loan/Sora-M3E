@@ -1,0 +1,11 @@
+import TaskList from "./Tasks/TaskList.tsx";
+import ShareList from "./Shares/ShareList.tsx";
+import DownloadList from "./Tasks/DownloadList.tsx";
+import Devices from "./Devices/Devices.tsx";
+import Setting from "./Setting/Setting.tsx";
+import Profile from "./Profile/Profile.tsx";
+
+import Shop from "./Shop/Shop.tsx";
+import ShopResult from "./Shop/ShopResult.tsx";
+import About from "./About/About.tsx";
+export { Setting, TaskList, ShareList, DownloadList, Devices, Profile, Shop, ShopResult, About };

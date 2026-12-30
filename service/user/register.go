@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 	"strings"
 	"time"
 
@@ -33,6 +34,17 @@ type UserRegisterService struct {
 func (service *UserRegisterService) Register(c *gin.Context) serializer.Response {
 	dep := dependency.FromContext(c)
 	settings := dep.SettingProvider()
+
+	// 空盒 Sora: reject sub-address emails (local part contains "+")
+	if settings.DisableSubAddressEmail(c) {
+		if at := strings.LastIndex(service.UserName, "@"); at > 0 && strings.Contains(service.UserName[:at], "+") {
+			return serializer.ErrWithDetails(c, serializer.CodeParamErr, "不允许使用带“+”子地址的邮箱注册", nil)
+		}
+	}
+	// 空盒 Sora batch F: 过滤注册邮箱域 (whitelist / blacklist; SSO is exempt).
+	if !sora.EmailAllowed(c, service.UserName) {
+		return serializer.ErrWithDetails(c, serializer.CodeParamErr, "不支持使用此邮箱域名注册", nil)
+	}
 
 	isEmailRequired := settings.EmailActivationEnabled(c)
 	args := &inventory.NewUserArgs{
@@ -77,6 +89,10 @@ func (service *UserRegisterService) Register(c *gin.Context) serializer.Response
 
 	if err := inventory.Commit(tx); err != nil {
 		return serializer.DBErr(c, "Failed to commit user row", err)
+	}
+	if !isReRegistration {
+		sora.GrantSignupPoints(c, expectedUser.ID) // 空盒 Sora: 注册赠送积分
+		SoraNewUserDefaults(c, dep, expectedUser)  // 空盒 Sora batch F: 初始分享快捷方式
 	}
 
 	if isEmailRequired {

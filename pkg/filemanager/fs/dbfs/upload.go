@@ -34,7 +34,7 @@ func (f *DBFS) PreValidateUpload(ctx context.Context, dst *fs.URI, files ...fs.P
 	}
 
 	// check ownership
-	if f.user.ID != dstFile.OwnerID() {
+	if f.user.ID != dstFile.OwnerID() && !f.soraIsAdmin() {
 		return fmt.Errorf("failed to evaluate permission: %w", err)
 	}
 
@@ -107,7 +107,7 @@ func (f *DBFS) PrepareUpload(ctx context.Context, req *fs.UploadRequest, opts ..
 		return nil, fs.ErrPathNotExist
 	}
 
-	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && ancestor.OwnerID() != f.user.ID {
+	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && ancestor.OwnerID() != f.user.ID && !f.soraIsAdmin() {
 		return nil, fs.ErrOwnerOnly
 	}
 
@@ -126,7 +126,12 @@ func (f *DBFS) PrepareUpload(ctx context.Context, req *fs.UploadRequest, opts ..
 		policy *ent.StoragePolicy
 	)
 	if req.ImportFrom == nil {
-		policy, err = f.getPreferredPolicy(ctx, ancestor)
+		// 空盒 Sora: client may choose among the owner's available policies; resolve load balance.
+		policy, err = f.soraPreferredPolicyRaw(ctx, ancestor, req.Props.PreferredStoragePolicy)
+		if err == nil {
+			sc, _ := inventory.InheritTx(ctx, f.storagePolicyClient)
+			policy, err = inventory.SoraResolveLoadBalance(ctx, sc, policy)
+		}
 	} else {
 		policy, err = f.storagePolicyClient.GetPolicyByID(ctx, req.Props.PreferredStoragePolicy)
 	}
@@ -409,7 +414,7 @@ func (f *DBFS) CancelUploadSession(ctx context.Context, path *fs.URI, sessionID 
 		}
 	}
 
-	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && filePrivate.OwnerID() != f.user.ID {
+	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && filePrivate.OwnerID() != f.user.ID && !f.soraIsAdmin() {
 		return nil, nil, fs.ErrOwnerOnly
 	}
 

@@ -347,6 +347,8 @@ type (
 	Capacity struct {
 		Total int64 `json:"total"`
 		Used  int64 `json:"used"`
+		// 空盒 Sora: part of Total coming from storage packs
+		StoragePackTotal int64 `json:"storage_pack_total,omitempty"`
 	}
 
 	FileCapacity int

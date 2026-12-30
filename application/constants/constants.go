@@ -10,6 +10,9 @@ var IsPro = "false"
 
 var IsProBool = IsPro == "true"
 
+// SoraVersion 空盒 Sora 改版版本号（与 Cloudreve 基线版本 BackendVersion 分开计）
+var SoraVersion = "1.0.0"
+
 // LastCommit 最后commit id
 var LastCommit = "000000"
 

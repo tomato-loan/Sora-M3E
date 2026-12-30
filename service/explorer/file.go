@@ -687,6 +687,14 @@ func RedirectDirectLink(c *gin.Context, name string, download bool) error {
 		return serializer.NewError(serializer.CodeNotFound, "direct link not found", err)
 	}
 
+	// 空盒 Sora: folder direct link
+	if dl.Edges.File != nil && types.FileType(dl.Edges.File.Type) == types.FileTypeFolder {
+		return redirectFolderDirectLink(c, ctx, dl, download)
+	}
+	if c.Param("path") != "" && c.Param("path") != "/" {
+		return serializer.NewError(serializer.CodeNotFound, "direct link not found", nil)
+	}
+
 	m := manager.NewFileManager(dep, dl.Edges.File.Edges.Owner)
 	defer m.Recycle()
 

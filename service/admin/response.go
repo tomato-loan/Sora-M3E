@@ -147,6 +147,8 @@ type Version struct {
 	Version string `json:"version"`
 	Pro     bool   `json:"pro"`
 	Commit  string `json:"commit"`
+	// 空盒 Sora: version of the Sora edition built on top of Version
+	Sora string `json:"sora,omitempty"`
 }
 
 func init() {

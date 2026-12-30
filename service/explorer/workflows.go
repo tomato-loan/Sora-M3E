@@ -1,6 +1,7 @@
 package explorer
 
 import (
+	"context"
 	"encoding/gob"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"time"
@@ -74,6 +75,8 @@ type (
 		Src     []string `json:"src"`
 		SrcFile string   `json:"src_file"`
 		Dst     string   `json:"dst" binding:"required"`
+		// 空盒 Sora: user selected node
+		PreferredNodeID int `json:"preferred_node_id"`
 	}
 	CreateDownloadParamCtx struct{}
 )
@@ -137,7 +140,7 @@ func (service *DownloadWorkflowService) CreateDownloadTask(c *gin.Context) ([]*T
 			continue
 		}
 
-		t, err := workflows.NewRemoteDownloadTask(c, src, service.SrcFile, service.Dst)
+		t, err := workflows.NewRemoteDownloadTask(soraTaskCtx(c, user, service.PreferredNodeID), src, service.SrcFile, service.Dst)
 		if err != nil {
 			ae.Add(src, err)
 			continue
@@ -151,7 +154,7 @@ func (service *DownloadWorkflowService) CreateDownloadTask(c *gin.Context) ([]*T
 	}
 
 	if service.SrcFile != "" {
-		t, err := workflows.NewRemoteDownloadTask(c, "", service.SrcFile, service.Dst)
+		t, err := workflows.NewRemoteDownloadTask(soraTaskCtx(c, user, service.PreferredNodeID), "", service.SrcFile, service.Dst)
 		if err != nil {
 			ae.Add(service.SrcFile, err)
 		}
@@ -175,6 +178,8 @@ type (
 		Encoding string   `json:"encoding"`
 		Password string   `json:"password"`
 		FileMask []string `json:"file_mask"`
+		// 空盒 Sora: user selected node
+		PreferredNodeID int `json:"preferred_node_id"`
 	}
 	CreateArchiveParamCtx struct{}
 )
@@ -205,7 +210,7 @@ func (service *ArchiveWorkflowService) CreateExtractTask(c *gin.Context) (*TaskR
 	}
 
 	// Create task
-	t, err := workflows.NewExtractArchiveTask(c, service.Src[0], service.Dst, service.Encoding, service.Password, service.FileMask)
+	t, err := workflows.NewExtractArchiveTask(soraTaskCtx(c, user, service.PreferredNodeID), service.Src[0], service.Dst, service.Encoding, service.Password, service.FileMask)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeCreateTaskError, "Failed to create task", err)
 	}
@@ -249,7 +254,7 @@ func (service *ArchiveWorkflowService) CreateCompressTask(c *gin.Context) (*Task
 	m.OnUploadFailed(c, session)
 
 	// Create task
-	t, err := workflows.NewCreateArchiveTask(c, service.Src, service.Dst)
+	t, err := workflows.NewCreateArchiveTask(soraTaskCtx(c, user, service.PreferredNodeID), service.Src, service.Dst)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeCreateTaskError, "Failed to create task", err)
 	}
@@ -480,4 +485,13 @@ func (service *RebuildFTSIndexWorkflowService) CreateRebuildFTSIndexTask(c *gin.
 	}
 
 	return BuildTaskResponse(t, nil, hasher), nil
+}
+
+// 空盒 Sora: attach node preference / group allowed nodes for new tasks.
+func soraTaskCtx(c *gin.Context, user *ent.User, preferred int) context.Context {
+	s := user.Edges.Group.Settings
+	if s == nil {
+		return c
+	}
+	return workflows.SoraWithNode(c, preferred, s.SoraNodes, s.SoraSelectNode)
 }

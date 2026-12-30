@@ -16,9 +16,11 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster/routes"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs/dbfs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	"github.com/cloudreve/Cloudreve/v4/service/user"
 	"github.com/gin-gonic/gin"
@@ -333,6 +335,9 @@ type Share struct {
 	Url               string          `json:"url"`
 	ShowReadMe        bool            `json:"show_readme,omitempty"`
 	Size              int64           `json:"size"`
+	// 空盒 Sora batch F: paid share price in points / whether the viewer may open it.
+	Price     int64 `json:"price,omitempty"`
+	Purchased bool  `json:"purchased,omitempty"`
 
 	// Only viewable by owner
 	IsPrivate bool   `json:"is_private,omitempty"`
@@ -373,6 +378,16 @@ func BuildShare(ctx context.Context, s *ent.Share, base *url.URL, hasher hashid.
 		if t == types.FileTypeFile && s.Edges.File != nil {
 			res.Size = s.Edges.File.Size
 		}
+	}
+
+	// 空盒 Sora batch F: paid share
+	if p := sora.SharePrice(s.ID); p > 0 {
+		res.Price = p
+		viewer := 0
+		if !inventory.IsAnonymousUser(requester) {
+			viewer = requester.ID
+		}
+		_, res.Purchased = sora.ShareGate(ctx, s.ID, viewer, dbfs.SoraSharePrivileged(requester, owner.ID))
 	}
 
 	if requester.ID == owner.ID {

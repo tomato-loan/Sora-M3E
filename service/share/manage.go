@@ -3,6 +3,7 @@ package share
 import (
 	"context"
 	"fmt"
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
@@ -28,6 +29,8 @@ type (
 		ShareView       bool   `json:"share_view"`
 		ShowReadMe      bool   `json:"show_readme"`
 		Note            string `json:"note" binding:"omitempty,max=100"`
+		// 空盒 Sora batch F/G: cash price in the smallest currency unit (付费分享); nil keeps the current price.
+		Price *int64 `json:"price"`
 	}
 	ShareCreateParamCtx struct{}
 
@@ -71,6 +74,13 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 	if !user.Edges.Group.Permissions.Enabled(int(types.GroupPermissionShare)) {
 		return "", serializer.NewError(serializer.CodeGroupNotAllowed, "Group permission denied", nil)
 	}
+	// 空盒 Sora batch G: cash price, at least 0.10 of the main currency unit.
+	if service.Price != nil && *service.Price > 0 {
+		vc := sora.LoadVasConfig(c)
+		if minP := vc.CurrencyUnit / 10; *service.Price < minP && sora.LoadMisc(c).ShareSell && vc.Enabled {
+			return "", serializer.NewError(serializer.CodeParamErr, fmt.Sprintf("售价不能低于 %s0.10", vc.CurrencySymbol), nil)
+		}
+	}
 
 	uri, err := fs.NewUriFromString(service.Uri)
 	if err != nil {
@@ -95,6 +105,22 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 	})
 	if err != nil {
 		return "", err
+	}
+
+	// 空盒 Sora batch F/G: share price (cash, smallest currency unit).
+	if service.Price != nil {
+		price := *service.Price
+		if price < 0 || price > 1000000000 {
+			price = 0
+		}
+		if price > 0 && !(sora.LoadMisc(c).ShareSell && sora.LoadVasConfig(c).Enabled) {
+			price = 0
+		}
+		if price > 0 || sora.SharePrice(share.ID) > 0 {
+			if err := sora.SetSharePrice(c, share.ID, price); err != nil {
+				return "", serializer.NewError(serializer.CodeDBError, "Failed to save share price", err)
+			}
+		}
 	}
 
 	base := dep.SettingProvider().SiteURL(c)

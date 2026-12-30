@@ -264,6 +264,9 @@ func (service *CreateStoragePolicyService) Create(c *gin.Context) (*GetStoragePo
 	if service.Policy.Type == types.PolicyTypeLocal {
 		service.Policy.DirNameRule = util.DataPath("uploads/{uid}/{path}")
 	}
+	if err := soraValidateLB(c, service.Policy); err != nil {
+		return nil, err
+	}
 
 	service.Policy.ID = 0
 	policy, err := storagePolicyClient.Upsert(c, service.Policy)
@@ -295,6 +298,9 @@ func (service *UpdateStoragePolicyService) Update(c *gin.Context) (*GetStoragePo
 	}
 
 	service.Policy.ID = idInt
+	if err := soraValidateLB(c, service.Policy); err != nil {
+		return nil, err
+	}
 
 	sc, tx, ctx, err := inventory.WithTx(c, storagePolicyClient)
 	if err != nil {
@@ -524,4 +530,36 @@ func (service *SingleStoragePolicyService) GetSharePointDriverRoot(c *gin.Contex
 	}
 
 	return fmt.Sprintf("sites/%s/drive", root), nil
+}
+
+// 空盒 Sora: validate load balance policy children.
+func soraValidateLB(c *gin.Context, p *ent.StoragePolicy) error {
+	if p == nil || p.Type != types.PolicyTypeLoadBalance {
+		return nil
+	}
+	if p.Settings == nil || len(p.Settings.SoraLBChildren) == 0 {
+		return serializer.NewError(serializer.CodeParamErr, "Load balance policy needs at least one child policy", nil)
+	}
+	sc := dependency.FromContext(c).StoragePolicyClient()
+	seen := map[int]bool{}
+	for i, ch := range p.Settings.SoraLBChildren {
+		if ch.PolicyID == p.ID && p.ID > 0 {
+			return serializer.NewError(serializer.CodeParamErr, "Load balance policy cannot include itself", nil)
+		}
+		if seen[ch.PolicyID] {
+			return serializer.NewError(serializer.CodeParamErr, "Duplicated child policy", nil)
+		}
+		seen[ch.PolicyID] = true
+		cp, err := sc.GetPolicyByID(c, ch.PolicyID)
+		if err != nil {
+			return serializer.NewError(serializer.CodeParamErr, "Child policy not found", err)
+		}
+		if cp.Type == types.PolicyTypeLoadBalance {
+			return serializer.NewError(serializer.CodeParamErr, "Child policy cannot be a load balance policy", nil)
+		}
+		if ch.Weight <= 0 {
+			p.Settings.SoraLBChildren[i].Weight = 1
+		}
+	}
+	return nil
 }

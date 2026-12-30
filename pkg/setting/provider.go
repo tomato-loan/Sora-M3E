@@ -56,6 +56,14 @@ type (
 		ActivationEmailTemplate(ctx context.Context) []EmailTemplate
 		// ResetEmailTemplate returns the email template for reset password.
 		ResetEmailTemplate(ctx context.Context) []EmailTemplate
+		// 空盒 Sora: ReceiptEmailTemplate returns the payment receipt email template.
+		ReceiptEmailTemplate(ctx context.Context) []EmailTemplate
+		// 空盒 Sora batch F: OveruseEmailTemplate returns the over-quota reminder (超额提醒) template.
+		OveruseEmailTemplate(ctx context.Context) []EmailTemplate
+		// 空盒 Sora: QuotaExceededEmailTemplate returns the email template for quota exceeded notice.
+		QuotaExceededEmailTemplate(ctx context.Context) []EmailTemplate
+		// 空盒 Sora: DisableSubAddressEmail returns whether emails with "+" sub-address are rejected on sign up.
+		DisableSubAddressEmail(ctx context.Context) bool
 		// TokenAuth returns token based auth related settings.
 		TokenAuth(ctx context.Context) *TokenAuth
 		// HashIDSalt returns the salt used for hash ID generation.
@@ -724,6 +732,42 @@ func (s *settingProvider) ResetEmailTemplate(ctx context.Context) []EmailTemplat
 	}
 
 	return templates
+}
+
+// 空盒 Sora
+func (s *settingProvider) QuotaExceededEmailTemplate(ctx context.Context) []EmailTemplate {
+	src := s.getString(ctx, "mail_exceed_quota_template", "[]")
+	var templates []EmailTemplate
+	if err := json.Unmarshal([]byte(src), &templates); err != nil {
+		return []EmailTemplate{}
+	}
+
+	return templates
+}
+
+// 空盒 Sora
+func (s *settingProvider) ReceiptEmailTemplate(ctx context.Context) []EmailTemplate {
+	src := s.getString(ctx, "mail_receipt_template", "[]")
+	var templates []EmailTemplate
+	if err := json.Unmarshal([]byte(src), &templates); err != nil {
+		return []EmailTemplate{}
+	}
+	return templates
+}
+
+// 空盒 Sora batch F
+func (s *settingProvider) OveruseEmailTemplate(ctx context.Context) []EmailTemplate {
+	src := s.getString(ctx, "mail_overuse_template", "[]")
+	var templates []EmailTemplate
+	if err := json.Unmarshal([]byte(src), &templates); err != nil {
+		return []EmailTemplate{}
+	}
+	return templates
+}
+
+// 空盒 Sora
+func (s *settingProvider) DisableSubAddressEmail(ctx context.Context) bool {
+	return s.getBoolean(ctx, "disable_sub_address_email", false)
 }
 
 func (s *settingProvider) ActivationEmailTemplate(ctx context.Context) []EmailTemplate {

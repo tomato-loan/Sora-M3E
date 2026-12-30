@@ -79,7 +79,7 @@ func NewCreateArchiveTask(ctx context.Context, src []string, dst string) (queue.
 	state := &CreateArchiveTaskState{
 		Uris:      src,
 		Dst:       dst,
-		NodeState: NodeState{},
+		NodeState: soraNodeStateFromCtx(ctx),
 	}
 	stateBytes, err := json.Marshal(state)
 	if err != nil {

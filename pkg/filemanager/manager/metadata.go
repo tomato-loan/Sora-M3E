@@ -259,6 +259,22 @@ var (
 
 							return nil
 
+						case types.CustomPropsTypeUser:
+							// 空盒 Sora: value must be an existing user's hash ID.
+							if patch.Value == "" {
+								return nil
+							}
+
+							uid, err := m.hasher.Decode(patch.Value, hashid.UserID)
+							if err != nil {
+								return fmt.Errorf("invalid user id")
+							}
+
+							if _, err := m.dep.UserClient().GetByID(ctx, uid); err != nil {
+								return fmt.Errorf("user not found")
+							}
+
+							return nil
 						case types.CustomPropsTypeLink:
 							if patch.Value == "" {
 								return nil

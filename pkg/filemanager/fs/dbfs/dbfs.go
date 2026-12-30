@@ -22,6 +22,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	"github.com/gofrs/uuid"
 	"github.com/samber/lo"
@@ -203,7 +204,7 @@ func (f *DBFS) List(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fi
 
 	var storagePolicy *ent.StoragePolicy
 	if parent != nil {
-		storagePolicy, err = f.getPreferredPolicy(ctx, parent)
+		storagePolicy, err = f.soraPreferredPolicyRaw(ctx, parent, 0)
 		if err != nil {
 			f.l.Warning("Failed to get preferred policy: %v", err)
 		}
@@ -237,7 +238,9 @@ func (f *DBFS) Capacity(ctx context.Context, u *ent.User) (*fs.Capacity, error) 
 	}
 
 	res.Used = f.user.Storage
-	res.Total = requesterGroup.MaxStorage
+	// 空盒 Sora: check-in bonus + active storage packs (增值服务)
+	res.StoragePackTotal = sora.PackBytes(u.ID)
+	res.Total = requesterGroup.MaxStorage + sora.BonusBytes(u.ID) + res.StoragePackTotal
 	return res, nil
 }
 
@@ -451,7 +454,7 @@ func (f *DBFS) Get(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fil
 
 	// Calculate folder summary if requested
 	if o.loadFolderSummary && target != nil && target.Type() == types.FileTypeFolder {
-		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID {
+		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID && !f.soraIsAdmin() {
 			return nil, fs.ErrOwnerOnly
 		}
 
@@ -547,7 +550,7 @@ func (f *DBFS) Walk(ctx context.Context, path *fs.URI, depth int, walk fs.WalkFu
 	}
 
 	// Require Read permission
-	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID {
+	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID && !f.soraIsAdmin() {
 		return fs.ErrOwnerOnly
 	}
 
@@ -666,13 +669,43 @@ func (f *DBFS) generateEncryptMetadata(ctx context.Context, uploadRequest *fs.Up
 }
 
 // getPreferredPolicy tries to get the preferred storage policy for the given file.
+// 空盒 Sora: honours folder storage policy and resolves load balance policies to a child.
 func (f *DBFS) getPreferredPolicy(ctx context.Context, file *File) (*ent.StoragePolicy, error) {
+	p, err := f.soraPreferredPolicyRaw(ctx, file, 0)
+	if err != nil {
+		return nil, err
+	}
+	sc, _ := inventory.InheritTx(ctx, f.storagePolicyClient)
+	return inventory.SoraResolveLoadBalance(ctx, sc, p)
+}
+
+// 空盒 Sora: preferred policy before load balance resolving. requested is a policy explicitly chosen by client.
+func (f *DBFS) soraPreferredPolicyRaw(ctx context.Context, file *File, requested int) (*ent.StoragePolicy, error) {
 	ownerGroup := file.Owner().Edges.Group
 	if ownerGroup == nil {
 		return nil, fmt.Errorf("owner group not loaded")
 	}
 
 	sc, _ := inventory.InheritTx(ctx, f.storagePolicyClient)
+	if ids := inventory.SoraGroupPolicyIDs(ownerGroup); len(ids) > 1 {
+		want := 0
+		if requested > 0 && lo.Contains(ids, requested) {
+			want = requested
+		} else {
+			for cur := file; cur != nil; cur = cur.Parent {
+				if cur.Model != nil && cur.Model.Type == int(types.FileTypeFolder) && cur.Model.StoragePolicyFiles > 0 &&
+					lo.Contains(ids, cur.Model.StoragePolicyFiles) {
+					want = cur.Model.StoragePolicyFiles
+					break
+				}
+			}
+		}
+		if want > 0 && want != ids[0] {
+			if p, err := sc.GetPolicyByID(ctx, want); err == nil {
+				return p, nil
+			}
+		}
+	}
 	groupPolicy, err := sc.GetByGroup(ctx, ownerGroup)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to get available storage policies", err)
@@ -832,6 +865,11 @@ func allAncestors(targets []*File) []*ent.File {
 			return item.Model
 		},
 	)
+}
+
+// 空盒 Sora: administrators may operate on other users' files (open user files).
+func (f *DBFS) soraIsAdmin() bool {
+	return f.user != nil && f.user.Edges.Group != nil && f.user.Edges.Group.Permissions.Enabled(int(types.GroupPermissionIsAdmin))
 }
 
 func WithBypassOwnerCheck(ctx context.Context) context.Context {

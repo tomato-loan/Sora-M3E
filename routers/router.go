@@ -234,6 +234,9 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 	// 用户会话
 	v4.Use(middleware.CurrentUser())
 
+	// 空盒 Sora: audit log recording
+	v4.Use(controllers.SoraAudit())
+
 	// 禁止缓存
 	v4.Use(middleware.CacheControl()) // Done
 
@@ -250,6 +253,13 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 				middleware.HashID(hashid.SourceLinkID),
 				controllers.AnonymousPermLink(false))
 			source.GET("d/:id/:name",
+				middleware.HashID(hashid.SourceLinkID),
+				controllers.AnonymousPermLink(true))
+			// 空盒 Sora: files under a folder direct link
+			source.GET(":id/:name/*path",
+				middleware.HashID(hashid.SourceLinkID),
+				controllers.AnonymousPermLink(false))
+			source.GET("d/:id/:name/*path",
 				middleware.HashID(hashid.SourceLinkID),
 				controllers.AnonymousPermLink(true))
 		}
@@ -317,6 +327,22 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 				controllers.FromQuery[usersvc.PrepareLoginService](usersvc.PrepareLoginParameterCtx{}),
 				controllers.UserPrepareLogin,
 			)
+
+			// 空盒 Sora: 增值服务 public endpoints (shop config, EPay async notify)
+			v4.GET("sora/vas/config", controllers.SoraVasConfig)
+			v4.GET("sora/vas/notify/epay", controllers.SoraVasNotifyEPay)
+			v4.POST("sora/vas/notify/epay", controllers.SoraVasNotifyEPay)
+			// 空盒 Sora batch F: paid shares (logged-in or anonymous buyers)
+			v4.POST("sora/share/:id/purchase", controllers.SoraSharePurchase)
+			v4.GET("sora/share/order/:trade_no", controllers.SoraShareOrder)
+
+			// 空盒 Sora: third-party sign-in (OIDC / GitHub / QQ)
+			soraSSO := session.Group("sso")
+			{
+				soraSSO.GET("providers", controllers.SoraSSOProviders)
+				soraSSO.POST(":provider/start", controllers.SoraSSOStart)
+				soraSSO.POST(":provider/callback", controllers.SoraSSOCallback)
+			}
 
 			oauthRouter := session.Group("oauth")
 			{
@@ -862,11 +888,11 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 			//	middleware.CheckShareUnlocked(),
 			//	controllers.PreviewShareReadme,
 			//)
-			//// 举报分享
-			//share.POST("report/:id",
-			//	middleware.CheckShareUnlocked(),
-			//	controllers.ReportShare,
-			//)
+			// 空盒 Sora: 举报分享 (anonymous allowed, rate limited)
+			share.POST("report/:id",
+				middleware.HashID(hashid.ShareID),
+				controllers.SoraReportShare,
+			)
 		}
 
 		// 需要登录保护的
@@ -1125,6 +1151,36 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 					)
 				}
 
+				// 空盒 Sora: in-site mail
+				soraAdmin := admin.Group("sora")
+				{
+					soraAdmin.GET("mail", controllers.SoraAdminListMails)
+					soraAdmin.GET("users", controllers.SoraAdminSearchUsers)
+					soraAdmin.POST("mail", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminSendMail)
+					soraAdmin.DELETE("mail/:id", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminDeleteMail)
+					// 空盒 Sora: audit log + abuse reports
+					soraAdmin.GET("audit", controllers.SoraAdminListAudit)
+					soraAdmin.POST("audit/cleanup", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminCleanupAudit)
+					soraAdmin.GET("abuse", controllers.SoraAdminListAbuse)
+					// 空盒 Sora: 增值服务
+					soraAdmin.GET("vas/orders", controllers.SoraAdminVasOrders)
+					soraAdmin.POST("vas/orders/delete", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminVasDeleteOrders)
+					soraAdmin.POST("vas/orders/:id/action", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminVasOrderAction)
+					soraAdmin.GET("vas/codes", controllers.SoraAdminVasCodes)
+					soraAdmin.POST("vas/codes", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminVasGenCodes)
+					soraAdmin.POST("vas/codes/delete", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminVasDeleteCodes)
+					soraAdmin.GET("vas/user/:id", controllers.SoraAdminVasUser)
+					soraAdmin.GET("user/:id/sso", controllers.SoraAdminUserSSO)
+					soraAdmin.DELETE("user/:id/sso/:provider", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminUserSSOUnbind)
+					soraAdmin.POST("vas/user/:id/points", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminVasAdjustPoints)
+					soraAdmin.DELETE("vas/user/:id/subscription", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminVasEndSub)
+					soraAdmin.DELETE("vas/pack/:id", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminVasDeletePack)
+					soraAdmin.POST("sso/discover", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminSSODiscover)
+					soraAdmin.POST("relocate", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminRelocate)
+					soraAdmin.POST("abuse/:id/action", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminAbuseAction)
+					soraAdmin.POST("abuse/batch/delete", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.SoraAdminDeleteAbuse)
+				}
+
 				user := admin.Group("user")
 				{
 					// 列出用户
@@ -1243,6 +1299,38 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 			}
 
 			// 用户
+			// 空盒 Sora: daily check-in and in-site mail
+			soraGroup := auth.Group("sora", middleware.RequiredScopes(types.ScopeUserInfoRead))
+			{
+				soraGroup.GET("checkin", controllers.SoraCheckinStatus)
+				// 空盒 Sora: 增值服务
+				soraGroup.GET("vas/me", controllers.SoraVasMe)
+				soraGroup.GET("vas/points", controllers.SoraVasPointsLog)
+				soraGroup.GET("vas/orders", controllers.SoraVasOrders)
+				soraGroup.POST("vas/order", middleware.RequiredScopes(types.ScopeUserInfoWrite), controllers.SoraVasCreateOrder)
+				soraGroup.GET("vas/order/:trade_no", controllers.SoraVasGetOrder)
+				soraGroup.POST("vas/order/:trade_no/cancel", middleware.RequiredScopes(types.ScopeUserInfoWrite), controllers.SoraVasCancelOrder)
+				soraGroup.POST("vas/return", controllers.SoraVasReturn)
+				soraGroup.GET("vas/redeem/:code", controllers.SoraVasPreviewCode)
+				soraGroup.POST("vas/redeem", middleware.RequiredScopes(types.ScopeUserInfoWrite), controllers.SoraVasRedeem)
+				// 空盒 Sora: third-party sign-in bindings
+				soraGroup.GET("sso/bindings", controllers.SoraSSOBindings)
+				soraGroup.DELETE("sso/bindings/:provider", middleware.RequiredScopes(types.ScopeUserSecurityInfoWrite), controllers.SoraSSOUnbind)
+				soraGroup.POST("sso/ticket", middleware.RequiredScopes(types.ScopeUserSecurityInfoWrite), controllers.SoraSSOBindTicket)
+				soraGroup.POST("sso/password", middleware.RequiredScopes(types.ScopeUserSecurityInfoWrite), controllers.SoraSSOSetPassword)
+				soraGroup.POST("sso/avatar/:provider", middleware.RequiredScopes(types.ScopeUserInfoWrite), controllers.SoraSSOUseAvatar)
+				// 空盒 Sora: storage policies / relocation / node selection
+				soraGroup.GET("policies", controllers.SoraListPolicies)
+				soraGroup.PUT("policy/folder", middleware.RequiredScopes(types.ScopeFilesWrite), controllers.SoraSetFolderPolicy)
+				soraGroup.POST("relocate", middleware.RequiredScopes(types.ScopeFilesWrite), controllers.SoraRelocate)
+				soraGroup.GET("nodes", controllers.SoraListNodes)
+				soraGroup.POST("checkin", controllers.SoraCheckin)
+				soraGroup.GET("mail", controllers.SoraListMails)
+				soraGroup.GET("mail/unread", controllers.SoraUnreadMails)
+				soraGroup.PUT("mail/read", controllers.SoraReadAllMails)
+				soraGroup.PUT("mail/:id/read", controllers.SoraReadMail)
+			}
+
 			user := auth.Group("user")
 			{
 				// 当前登录用户信息

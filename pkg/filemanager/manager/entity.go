@@ -81,6 +81,24 @@ func (m *manager) GetDirectLink(ctx context.Context, urls ...*fs.URI) ([]DirectL
 		}
 
 		if file.Type() != types.FileTypeFile {
+			// 空盒 Sora: folder direct link, needs redirected source + folder direct link permission.
+			if file.Type() == types.FileTypeFolder && useRedirect &&
+				m.user.Edges.Group.Permissions.Enabled(int(types.GroupPermissionFolderDirectLink)) {
+				reuseExisting := !m.user.Edges.Group.Permissions.Enabled(int(types.GroupPermissionUniqueRedirectDirectLink))
+				link, err := fileClient.CreateDirectLink(ctx, file.ID(), file.Name(), m.user.Edges.Group.SpeedLimit, reuseExisting)
+				if err != nil {
+					ae.Add(url.String(), err)
+					continue
+				}
+
+				linkHashID := hashid.EncodeSourceLinkID(m.hasher, link.ID)
+				res = append(res, DirectLink{
+					File: file,
+					Url:  routes.MasterDirectLink(siteUrl, linkHashID, link.Name).String() + "/",
+				})
+				continue
+			}
+
 			ae.Add(url.String(), fs.ErrEntityNotExist)
 			continue
 		}

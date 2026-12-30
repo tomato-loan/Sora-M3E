@@ -1,6 +1,7 @@
 package basic
 
 import (
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 	"slices"
 	"sort"
 	"strings"
@@ -65,6 +66,15 @@ type SiteConfig struct {
 	// App settings
 	AppPromotion        bool `json:"app_promotion,omitempty"`
 	DesktopAppPromotion bool `json:"desktop_app_promotion,omitempty"`
+	// 空盒 Sora: 增值服务 shop entry in the sidebar
+	ShopNavEnabled bool `json:"shop_nav_enabled,omitempty"`
+	// 空盒 Sora batch F: site announcement (logged-in users), app links, paid shares.
+	Announcement   string `json:"sora_announcement,omitempty"`
+	AppFeedbackURL string `json:"sora_app_feedback,omitempty"`
+	AppForumURL    string `json:"sora_app_forum,omitempty"`
+	ShareSell      bool   `json:"sora_share_sell,omitempty"`
+	// 空盒 Sora: 关于空盒 page (site owner card) and the home page open-source section.
+	About *sora.AboutConfig `json:"sora_about,omitempty"`
 
 	//EmailActive          bool      `json:"emailActive"`
 	//QQLogin              bool      `json:"QQLogin"`
@@ -187,12 +197,14 @@ func (s *GetSettingService) GetSiteConfig(c *gin.Context) (*SiteConfig, error) {
 	siteBasic := settings.SiteBasic(c)
 	themes := settings.Theme(c)
 	userRes := user.BuildUser(u, dep.HashIDEncoder())
+	user.ApplyGroupPins(c, dep, u, &userRes) // 空盒 Sora
 	logo := settings.Logo(c)
 	reCaptcha := settings.ReCaptcha(c)
 	capCaptcha := settings.CapCaptcha(c)
 	appSetting := settings.AppSetting(c)
 	customNavItems := filterCustomNavItems(settings.CustomNavItems(c), u)
 	customHTML := settings.CustomHTML(c)
+	misc := sora.LoadMisc(c) // 空盒 Sora batch F
 	return &SiteConfig{
 		InstanceID:      siteBasic.ID,
 		SiteName:        siteBasic.Name,
@@ -210,6 +222,12 @@ func (s *GetSettingService) GetSiteConfig(c *gin.Context) (*SiteConfig, error) {
 		AppPromotion:    appSetting.Promotion,
 		CustomNavItems:  customNavItems,
 		CustomHTML:      customHTML,
+		ShopNavEnabled:  soraShopNav(c),
+		Announcement:    soraAnnouncement(c, u),
+		AppFeedbackURL:  misc.AppFeedback,
+		AppForumURL:     misc.AppForum,
+		ShareSell:       misc.ShareSell && sora.LoadVasConfig(c).Enabled,
+		About:           sora.LoadAbout(c),
 	}, nil
 }
 
@@ -281,4 +299,18 @@ func GetCaptchaImage(c *gin.Context) *CaptchaResponse {
 		Image:  base64stringD,
 		Ticket: idKeyD,
 	}
+}
+
+// 空盒 Sora: show the shop entry when VAS and its nav item are enabled.
+func soraShopNav(c *gin.Context) bool {
+	cfg := sora.LoadVasConfig(c)
+	return cfg.Enabled && cfg.ShopNav
+}
+
+// 空盒 Sora batch F: the announcement is only shown to logged-in users.
+func soraAnnouncement(c *gin.Context, u *ent.User) string {
+	if u == nil || inventory.IsAnonymousUser(u) {
+		return ""
+	}
+	return sora.LoadMisc(c).Announcement
 }

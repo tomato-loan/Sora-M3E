@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 	"strconv"
 	"sync"
 	"time"
@@ -117,6 +118,7 @@ func (m *manager) CreateUploadSession(ctx context.Context, req *fs.UploadRequest
 		// Prepare for upload
 		uploadSession, err = m.fs.PrepareUpload(ctx, req)
 		if err != nil {
+			m.soraNotifyQuota(ctx, err) // 空盒 Sora
 			return nil, fmt.Errorf("faield to prepare uplaod: %w", err)
 		}
 	}
@@ -409,6 +411,10 @@ func (m *manager) CompleteUpload(ctx context.Context, session *fs.UploadSession)
 	}
 
 	m.onNewEntityUploaded(ctx, session, d, ownerId)
+	// 空盒 Sora: audit log
+	if session.Props != nil && session.Props.Uri != nil {
+		sora.Record(ctx, sora.AuditEntityUploaded, ownerId, session.Props.Uri.String(), map[string]any{"size": session.Props.Size})
+	}
 	// Remove upload session
 	_ = m.kv.Delete(UploadSessionCachePrefix, session.Props.UploadSessionID)
 	releaseUploadSessionLock(session.Props.UploadSessionID)
@@ -441,6 +447,7 @@ func (m *manager) Update(ctx context.Context, req *fs.UploadRequest, opts ...fs.
 	// Prepare for upload
 	uploadSession, err := m.fs.PrepareUpload(ctx, req)
 	if err != nil {
+		m.soraNotifyQuota(ctx, err) // 空盒 Sora
 		return nil, fmt.Errorf("faield to prepare uplaod: %w", err)
 	}
 

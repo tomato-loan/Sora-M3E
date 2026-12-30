@@ -15,7 +15,35 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 )
+
+// SoraSharePrivileged 空盒 Sora batch F: the owner, administrators and groups
+// with "无需购买分享链接" open paid shares without buying them.
+func SoraSharePrivileged(u *ent.User, ownerID int) bool {
+	if u == nil || inventory.IsAnonymousUser(u) {
+		return false
+	}
+	if u.ID == ownerID {
+		return true
+	}
+	if g := u.Edges.Group; g != nil {
+		if g.Permissions.Enabled(int(types.GroupPermissionIsAdmin)) {
+			return true
+		}
+		if g.Settings != nil && g.Settings.SoraShareFree {
+			return true
+		}
+	}
+	return false
+}
+
+func soraViewerID(u *ent.User) int {
+	if u == nil || inventory.IsAnonymousUser(u) {
+		return 0
+	}
+	return u.ID
+}
 
 var (
 	ErrShareNotFound = serializer.NewError(serializer.CodeNotFound, "Shared file does not exist", nil)
@@ -170,6 +198,11 @@ func (n *shareNavigator) Root(ctx context.Context, path *fs.URI) (*File, error) 
 			fmt.Sprintf("You don't have permission to access share links"),
 			err,
 		)
+	}
+
+	// 空盒 Sora batch F: paid share (付费分享) — must be bought unless privileged.
+	if _, ok := sora.ShareGate(ctx, share.ID, soraViewerID(n.user), SoraSharePrivileged(n.user, n.owner.ID)); !ok {
+		return nil, ErrNotPurchased
 	}
 
 	n.ownerRoot = ownerRoot

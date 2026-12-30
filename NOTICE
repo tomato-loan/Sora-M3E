@@ -1,0 +1,20 @@
+空盒 Sora (Sora)
+Copyright (C) 2026 番茄酱诶 (https://github.com/tomato-loan)
+
+This program is a modified version of Cloudreve.
+  Cloudreve backend:  https://github.com/cloudreve/cloudreve  (tag 4.20.0, commit 4ed77c12b03fc4bba6b42cc06b941e35166aa2ad)
+  Cloudreve frontend: https://github.com/cloudreve/frontend   (commit 092c1f54dfbead46213fc7d389283d8528779fc9), kept in assets/
+Copyright in Cloudreve and its frontend remains with their original authors and contributors.
+
+The modifications were made from 2026-12-27 to 2026-12-30 and are listed in CHANGELOG.md.
+Files added by Sora are marked with "空盒 Sora" in their header comments; changed upstream
+files carry "空盒 Sora" comments next to the changed code.
+
+Development of the modifications was assisted by Claude Opus 5.5.
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version. See LICENSE for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.

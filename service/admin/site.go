@@ -89,19 +89,26 @@ func (s *SummaryService) Summary(c *gin.Context) (*HomepageSummary, error) {
 			Version: constants.BackendVersion,
 			Pro:     constants.IsProBool,
 			Commit:  constants.LastCommit,
+			Sora:    constants.SoraVersion,
 		},
 		SiteURls: lo.Map(dep.SettingProvider().AllSiteURLs(c), func(item *url.URL, index int) string {
 			return item.String()
 		}),
 	}
 
+	// 空盒 Sora: cached summary is reused only when it is fresh (<= 5 min) and
+	// no regeneration is requested; a stale cache is regenerated on load.
+	generate := s.Generate
 	if summary, ok := kv.Get(MetricCacheKey); ok {
 		summaryCasted := summary.(MetricsSummary)
-		res.MetricsSummary = &summaryCasted
-		return res, nil
+		if !s.Generate && time.Since(summaryCasted.GeneratedAt) <= 5*time.Minute {
+			res.MetricsSummary = &summaryCasted
+			return res, nil
+		}
+		generate = true
 	}
 
-	if !s.Generate {
+	if !generate {
 		return res, nil
 	}
 

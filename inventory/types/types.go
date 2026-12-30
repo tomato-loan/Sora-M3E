@@ -24,6 +24,8 @@ type (
 	PinedFile struct {
 		Uri  string `json:"uri"`
 		Name string `json:"name,omitempty"`
+		// 空盒 Sora: Fixed marks a pin that comes from the user group's default pins (response only).
+		Fixed bool `json:"fixed,omitempty"`
 	}
 
 	// GroupSetting 用户组其他配置
@@ -36,10 +38,30 @@ type (
 		MaxWalkedFiles        int                    `json:"max_walked_files,omitempty"`
 		TrashRetention        int                    `json:"trash_retention,omitempty"`
 		RedirectedSource      bool                   `json:"redirected_source,omitempty"`
+		// 空盒 Sora: share IDs pinned to the sidebar of every user in this group.
+		DefaultPinned []int `json:"default_pinned,omitempty"`
+		// 空盒 Sora: extra storage policies available to this group (besides storage_policy_id).
+		SoraPolicies []int `json:"sora_policies,omitempty"`
+		// 空盒 Sora: allow users to migrate files between their available storage policies.
+		SoraMigratePolicy bool `json:"sora_migrate_policy,omitempty"`
+		// 空盒 Sora: allow users to pick the node that runs their tasks.
+		SoraSelectNode bool `json:"sora_select_node,omitempty"`
+		// 空盒 Sora: nodes allowed for this group's tasks (empty = all).
+		SoraNodes []int `json:"sora_nodes,omitempty"`
+		// 空盒 Sora batch F: members open paid shares without buying them (无需购买分享链接).
+		SoraShareFree bool `json:"sora_share_free,omitempty"`
+	}
+
+	// 空盒 Sora: child of a load balance storage policy.
+	SoraLBChild struct {
+		PolicyID int `json:"policy_id"`
+		Weight   int `json:"weight"`
 	}
 
 	// PolicySetting 非公有的存储策略属性
 	PolicySetting struct {
+		// 空盒 Sora: children of a load balance policy.
+		SoraLBChildren []SoraLBChild `json:"sora_lb_children,omitempty"`
 		// Upyun访问Token
 		Token string `json:"token"`
 		// 允许的文件扩展名
@@ -263,6 +285,8 @@ const (
 	GroupPermissionSetExplicitUser_placeholder
 	GroupPermissionIgnoreFileOwnership // not used
 	GroupPermissionUniqueRedirectDirectLink
+	// 空盒 Sora: allow creating direct links for folders.
+	GroupPermissionFolderDirectLink
 )
 
 const (
@@ -310,6 +334,8 @@ const (
 	PolicyTypeKs3    = "ks3"
 	PolicyTypeOd     = "onedrive"
 	PolicyTypeRemote = "remote"
+	// 空盒 Sora: load balance policy
+	PolicyTypeLoadBalance = "load_balance"
 	PolicyTypeObs    = "obs"
 )
 
@@ -382,6 +408,8 @@ const (
 	CustomPropsTypeMultiSelect = "multi_select"
 	CustomPropsTypeLink        = "link"
 	CustomPropsTypeRating      = "rating"
+	// 空盒 Sora: value is a user hash ID.
+	CustomPropsTypeUser = "user"
 )
 
 const (

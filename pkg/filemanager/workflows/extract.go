@@ -78,7 +78,7 @@ func NewExtractArchiveTask(ctx context.Context, src, dst, encoding, password str
 		Uri:       src,
 		Dst:       dst,
 		Encoding:  encoding,
-		NodeState: NodeState{},
+		NodeState: soraNodeStateFromCtx(ctx),
 		Password:  password,
 		FileMask:  mask,
 	}

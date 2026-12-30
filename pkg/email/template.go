@@ -178,3 +178,59 @@ func selectTemplate(templates []setting.EmailTemplate, u *ent.User) setting.Emai
 
 	return selected
 }
+
+// 空盒 Sora: QuotaExceededContext used for variables in quota exceeded email
+type QuotaExceededContext struct {
+	*CommonContext
+	User  *ent.User
+	Url   string
+	Used  string
+	Total string
+}
+
+func (c QuotaExceededContext) templateData() map[string]any {
+	return map[string]any{
+		"CommonContext": c.CommonContext.templateData(),
+		"User":          c.User,
+		"Url":           c.Url,
+		"Used":          c.Used,
+		"Total":         c.Total,
+	}
+}
+
+// NewQuotaExceededEmail 空盒 Sora: generates quota exceeded email from template
+func NewQuotaExceededEmail(ctx context.Context, settings setting.Provider, user *ent.User, url, used, total string) (string, string, error) {
+	templates := settings.QuotaExceededEmailTemplate(ctx)
+	if len(templates) == 0 {
+		return "", "", fmt.Errorf("quota exceeded email template not configured")
+	}
+
+	selected := selectTemplate(templates, user)
+	data := QuotaExceededContext{
+		CommonContext: commonContext(ctx, settings),
+		User:          user,
+		Url:           url,
+		Used:          used,
+		Total:         total,
+	}.templateData()
+
+	tmplTitle, err := template.New("quotaTitle").Parse(selected.Title)
+	if err != nil {
+		return "", "", fmt.Errorf("failed to parse email title: %w", err)
+	}
+	var resTitle strings.Builder
+	if err := tmplTitle.Execute(&resTitle, data); err != nil {
+		return "", "", fmt.Errorf("failed to execute email title: %w", err)
+	}
+
+	tmplBody, err := template.New("quotaBody").Parse(selected.Body)
+	if err != nil {
+		return "", "", fmt.Errorf("failed to parse email template: %w", err)
+	}
+	var resBody strings.Builder
+	if err := tmplBody.Execute(&resBody, data); err != nil {
+		return "", "", fmt.Errorf("failed to execute email template: %w", err)
+	}
+
+	return resTitle.String(), resBody.String(), nil
+}

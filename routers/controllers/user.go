@@ -188,8 +188,11 @@ func UserSignOut(c *gin.Context) {
 // UserMe 获取当前登录的用户
 func UserMe(c *gin.Context) {
 	dep := dependency.FromContext(c)
+	u := inventory.UserFromContext(c)
+	res := user.BuildUser(u, dep.HashIDEncoder())
+	user.ApplyGroupPins(c, dep, u, &res) // 空盒 Sora
 	c.JSON(200, serializer.Response{
-		Data: user.BuildUser(inventory.UserFromContext(c), dep.HashIDEncoder()),
+		Data: res,
 	})
 }
 

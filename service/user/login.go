@@ -64,6 +64,7 @@ func (service *UserResetService) Reset(c *gin.Context) (*User, error) {
 	}
 
 	userRes := BuildUser(u, dep.HashIDEncoder())
+	ApplyGroupPins(c, dep, u, &userRes) // 空盒 Sora
 	return &userRes, nil
 }
 
@@ -167,8 +168,10 @@ func IssueToken(c *gin.Context) (*BuiltinLoginResponse, error) {
 		return nil, serializer.NewError(serializer.CodeEncryptError, "Failed to issue token pair", err)
 	}
 
+	userRes := BuildUser(u, dep.HashIDEncoder())
+	ApplyGroupPins(c, dep, u, &userRes) // 空盒 Sora
 	return &BuiltinLoginResponse{
-		User:  BuildUser(u, dep.HashIDEncoder()),
+		User:  userRes,
 		Token: *token,
 	}, nil
 }

@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="shortcut icon" href="{pwa_small_icon}" sizes="64x64" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,shrink-to-fit=no"
+    />
+    <meta name="theme-color" content="" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="description" content="{siteDes}" />
+    <title>{siteName}</title>
+    <script>
+      window.subTitle = "{siteName}";
+    </script>
+    <style>
+      #app-loader {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--loaderBg, #f6f9fe);
+        z-index: 9999;
+      }
+      #app-loader .logo {
+        width: 120px;
+        height: 120px;
+        margin-bottom: 32px;
+        background-image: url("{pwa_medium_icon}");
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: contain;
+        opacity: 0;
+        transform: scale(0.8);
+        animation: fadeIn 0.6s ease-out 0.3s forwards;
+      }
+      #app-loader .spinner {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transform: scale(0.8);
+        animation: fadeIn 0.5s cubic-bezier(0.38, 1.21, 0.22, 1) 0.3s forwards;
+      }
+      /* M3 Expressive loading indicator: a shape that morphs while it turns */
+      #app-loader .shape {
+        width: 38px;
+        height: 38px;
+        background: var(--loaderFg, #33618d);
+        clip-path: polygon(100.0% 50.0%,95.6% 57.2%,89.2% 62.7%,88.7% 69.7%,89.8% 78.9%,84.4% 84.4%,75.2% 84.7%,68.8% 87.0%,64.5% 94.6%,57.8% 99.3%,50.0% 95.5%,43.6% 90.5%,36.4% 92.0%,27.5% 94.1%,21.7% 89.0%,20.1% 79.9%,16.1% 74.6%,7.6% 71.6%,2.7% 65.4%,5.8% 57.0%,9.0% 50.0%,5.8% 43.0%,2.7% 34.6%,7.6% 28.4%,16.1% 25.4%,20.1% 20.1%,21.7% 11.0%,27.5% 5.9%,36.4% 8.0%,43.6% 9.5%,50.0% 4.5%,57.8% 0.7%,64.5% 5.4%,68.8% 13.0%,75.2% 15.3%,84.4% 15.6%,89.8% 21.1%,88.7% 30.3%,89.2% 37.3%,95.6% 42.8%);
+        animation: soraMorph 4.2s cubic-bezier(0.38, 1.21, 0.22, 1) infinite, soraSpin 1.4s linear infinite;
+      }
+      @keyframes soraMorph {
+        0% { clip-path: polygon(100.0% 50.0%,95.6% 57.2%,89.2% 62.7%,88.7% 69.7%,89.8% 78.9%,84.4% 84.4%,75.2% 84.7%,68.8% 87.0%,64.5% 94.6%,57.8% 99.3%,50.0% 95.5%,43.6% 90.5%,36.4% 92.0%,27.5% 94.1%,21.7% 89.0%,20.1% 79.9%,16.1% 74.6%,7.6% 71.6%,2.7% 65.4%,5.8% 57.0%,9.0% 50.0%,5.8% 43.0%,2.7% 34.6%,7.6% 28.4%,16.1% 25.4%,20.1% 20.1%,21.7% 11.0%,27.5% 5.9%,36.4% 8.0%,43.6% 9.5%,50.0% 4.5%,57.8% 0.7%,64.5% 5.4%,68.8% 13.0%,75.2% 15.3%,84.4% 15.6%,89.8% 21.1%,88.7% 30.3%,89.2% 37.3%,95.6% 42.8%); }
+        20% { clip-path: polygon(100.0% 50.0%,97.4% 57.5%,90.9% 63.3%,83.9% 67.3%,79.1% 71.2%,76.9% 76.9%,75.3% 84.8%,71.8% 92.7%,65.5% 97.6%,57.5% 97.4%,50.0% 93.0%,44.0% 87.6%,38.9% 84.2%,32.7% 83.9%,24.7% 84.8%,16.1% 83.9%,9.5% 79.4%,7.3% 71.8%,9.1% 63.3%,12.4% 56.0%,14.0% 50.0%,12.4% 44.0%,9.1% 36.7%,7.3% 28.2%,9.5% 20.6%,16.1% 16.1%,24.7% 15.2%,32.7% 16.1%,38.9% 15.8%,44.0% 12.4%,50.0% 7.0%,57.5% 2.6%,65.5% 2.4%,71.8% 7.3%,75.3% 15.2%,76.9% 23.1%,79.1% 28.8%,83.9% 32.7%,90.9% 36.7%,97.4% 42.5%); }
+        40% { clip-path: polygon(100.0% 50.0%,95.5% 57.2%,92.4% 63.8%,94.0% 72.4%,88.8% 78.2%,81.1% 81.1%,78.2% 88.8%,72.4% 94.0%,63.8% 92.4%,57.2% 95.5%,50.0% 100.0%,42.8% 95.5%,36.2% 92.4%,27.6% 94.0%,21.8% 88.8%,18.9% 81.1%,11.2% 78.2%,6.0% 72.4%,7.6% 63.8%,4.5% 57.2%,0.0% 50.0%,4.5% 42.8%,7.6% 36.2%,6.0% 27.6%,11.2% 21.8%,18.9% 18.9%,21.8% 11.2%,27.6% 6.0%,36.2% 7.6%,42.8% 4.5%,50.0% 0.0%,57.2% 4.5%,63.8% 7.6%,72.4% 6.0%,78.2% 11.2%,81.1% 18.9%,88.8% 21.8%,94.0% 27.6%,92.4% 36.2%,95.5% 42.8%); }
+        60% { clip-path: polygon(100.0% 50.0%,97.7% 57.6%,91.6% 63.5%,84.1% 67.4%,77.3% 69.8%,72.6% 72.6%,69.8% 77.3%,67.4% 84.1%,63.5% 91.6%,57.6% 97.7%,50.0% 100.0%,42.4% 97.7%,36.5% 91.6%,32.6% 84.1%,30.2% 77.3%,27.4% 72.6%,22.7% 69.8%,15.9% 67.4%,8.4% 63.5%,2.3% 57.6%,0.0% 50.0%,2.3% 42.4%,8.4% 36.5%,15.9% 32.6%,22.7% 30.2%,27.4% 27.4%,30.2% 22.7%,32.6% 15.9%,36.5% 8.4%,42.4% 2.3%,50.0% 0.0%,57.6% 2.3%,63.5% 8.4%,67.4% 15.9%,69.8% 22.7%,72.6% 27.4%,77.3% 30.2%,84.1% 32.6%,91.6% 36.5%,97.7% 42.4%); }
+        80% { clip-path: polygon(100.0% 50.0%,99.4% 56.1%,97.6% 62.1%,94.6% 67.7%,90.5% 72.9%,85.4% 77.6%,79.4% 81.6%,72.7% 84.7%,65.5% 87.1%,57.8% 88.5%,50.0% 89.0%,42.2% 88.5%,34.5% 87.1%,27.3% 84.7%,20.6% 81.6%,14.6% 77.6%,9.5% 72.9%,5.4% 67.7%,2.4% 62.1%,0.6% 56.1%,0.0% 50.0%,0.6% 43.9%,2.4% 37.9%,5.4% 32.3%,9.5% 27.1%,14.6% 22.4%,20.6% 18.4%,27.3% 15.3%,34.5% 12.9%,42.2% 11.5%,50.0% 11.0%,57.8% 11.5%,65.5% 12.9%,72.7% 15.3%,79.4% 18.4%,85.4% 22.4%,90.5% 27.1%,94.6% 32.3%,97.6% 37.9%,99.4% 43.9%); }
+        100% { clip-path: polygon(100.0% 50.0%,95.6% 57.2%,89.2% 62.7%,88.7% 69.7%,89.8% 78.9%,84.4% 84.4%,75.2% 84.7%,68.8% 87.0%,64.5% 94.6%,57.8% 99.3%,50.0% 95.5%,43.6% 90.5%,36.4% 92.0%,27.5% 94.1%,21.7% 89.0%,20.1% 79.9%,16.1% 74.6%,7.6% 71.6%,2.7% 65.4%,5.8% 57.0%,9.0% 50.0%,5.8% 43.0%,2.7% 34.6%,7.6% 28.4%,16.1% 25.4%,20.1% 20.1%,21.7% 11.0%,27.5% 5.9%,36.4% 8.0%,43.6% 9.5%,50.0% 4.5%,57.8% 0.7%,64.5% 5.4%,68.8% 13.0%,75.2% 15.3%,84.4% 15.6%,89.8% 21.1%,88.7% 30.3%,89.2% 37.3%,95.6% 42.8%); }
+      }
+      @keyframes soraSpin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-loader .shape {
+          animation: none;
+        }
+      }
+      @keyframes fadeIn {
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <script>
+      // Paint the boot screen in the colors of the last used theme (light or deep black).
+      try {
+        var c = JSON.parse(localStorage.getItem("sora_m3_loader") || "null");
+        if (c && c.bg) {
+          document.documentElement.style.setProperty("--loaderBg", c.bg);
+          document.documentElement.style.setProperty("--loaderFg", c.fg);
+        }
+      } catch (e) {}
+    </script>
+    <div id="app-loader">
+      <div class="logo"></div>
+      <div class="spinner"><div class="shape"></div></div>
+    </div>
+    <script async type="module" src="/src/main.tsx"></script>
+    <div id="root"></div>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        // Hide loader when the app has loaded
+        const appRoot = document.getElementById("root");
+        const observer = new MutationObserver(function (mutations) {
+          if (appRoot.children.length > 0) {
+            document.getElementById("app-loader").style.display = "none";
+            observer.disconnect();
+          }
+        });
+        observer.observe(appRoot, { childList: true });
+      });
+    </script>
+  </body>
+  {siteScript}
+</html>

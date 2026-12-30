@@ -12,6 +12,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
+	"github.com/cloudreve/Cloudreve/v4/pkg/sora"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	"github.com/gofrs/uuid"
 )
@@ -495,7 +496,31 @@ var mailTemplateContents = []MailTemplateContent{
 	},
 }
 
+// 空盒 Sora: language, title, description, button, auto-send footer.
+var soraQuotaMailContents = [][5]string{
+	{"zh-CN", "存储空间满了", "你好 {{ .User.Nick }}，你已经用了 {{ .Used }}，到了容量上限 {{ .Total }}，暂时传不了新文件。删掉一些不用的文件，再清空回收站，就能接着上传。", "管理我的文件", "此邮件由系统自动发送。"},
+	{"zh-TW", "儲存空間滿了", "你好 {{ .User.Nick }}，你已經用了 {{ .Used }}，到了容量上限 {{ .Total }}，暫時傳不了新檔案。刪掉一些不用的檔案，再清空回收站，就能接著上傳。", "管理我的檔案", "此郵件由系統自動傳送。"},
+	{"en-US", "Storage quota exceeded", "Hi {{ .User.Nick }}, you have used {{ .Used }} of storage, which reaches or exceeds your quota of {{ .Total }}. New files cannot be uploaded. Please free up space (including your trash bin) to continue.", "Manage my files", "This email is sent automatically."},
+}
+
+// 空盒 Sora batch F: over-quota reminder (超额提醒) email contents: language, title, description, button, footer.
+var soraOveruseMailContents = [][5]string{
+	{"zh-CN", "存储空间超额提醒", "你好 {{ .User.Nick }}，你已经用了 {{ .Used }}，超过了现在的容量 {{ .Total }}，可能是买的服务到期了。请在 {{ .Deadline }} 前删掉一些文件（回收站也要清空），或者续费扩容，不然账号会被冻结。", "管理我的文件", "此邮件由系统自动发送。"},
+	{"zh-TW", "儲存空間超額提醒", "你好 {{ .User.Nick }}，你已經用了 {{ .Used }}，超過了現在的容量 {{ .Total }}，可能是買的服務到期了。請在 {{ .Deadline }} 前刪掉一些檔案（回收站也要清空），或者續費擴容，不然帳號會被凍結。", "管理我的檔案", "此郵件由系統自動傳送。"},
+	{"en-US", "Storage over quota", "Hi {{ .User.Nick }}, you have used {{ .Used }} of storage, which exceeds your current capacity of {{ .Total }} (a value-added service may have expired). Please free up space (including your trash bin) or renew before {{ .Deadline }}, otherwise your account will be frozen by the system.", "Manage my files", "This email is sent automatically."},
+}
+
+// 空盒 Sora: payment receipt (支付回执) email contents: language, title, description, button, footer.
+var soraReceiptMailContents = [][5]string{
+	{"zh-CN", "支付回执", "你好 {{ .User.Nick }}，你的订单已经付款，谢谢支持。<br>商品：{{ .Order.Name }}<br>订单号：{{ .Order.TradeNo }}<br>金额：{{ .Order.Amount }}<br>支付方式：{{ .Order.Method }}<br>支付时间：{{ .Order.PaidAt }}", "查看订单", "此邮件由系统自动发送。"},
+	{"zh-TW", "付款回執", "你好 {{ .User.Nick }}，你的訂單已經付款，謝謝支援。<br>商品：{{ .Order.Name }}<br>訂單號：{{ .Order.TradeNo }}<br>金額：{{ .Order.Amount }}<br>付款方式：{{ .Order.Method }}<br>付款時間：{{ .Order.PaidAt }}", "查看訂單", "此郵件由系統自動傳送。"},
+	{"en-US", "Payment receipt", "Hi {{ .User.Nick }}, your order has been paid. Thank you for your purchase!<br>Item: {{ .Order.Name }}<br>Order No.: {{ .Order.TradeNo }}<br>Amount: {{ .Order.Amount }}<br>Payment method: {{ .Order.Method }}<br>Paid at: {{ .Order.PaidAt }}", "View orders", "This email is sent automatically."},
+}
+
 var DefaultSettings = map[string]string{
+	"sora_checkin_enabled":                       "1",
+	"sora_checkin_min_mb":                        "10",
+	"sora_checkin_max_mb":                        "100",
 	"siteURL":                                    `http://localhost:5212`,
 	"siteName":                                   `Cloudreve`,
 	"siteDes":                                    "Cloudreve",
@@ -763,6 +788,74 @@ func init() {
 		panic(err)
 	}
 	DefaultSettings["mail_reset_template"] = string(mailResetTemplates)
+
+	// 空盒 Sora: quota exceeded email template and sub-address registration switch.
+	quotaMails := []map[string]string{}
+	for _, c := range soraQuotaMailContents {
+		quotaMails = append(quotaMails, map[string]string{
+			"language": c[0],
+			"title":    "[{{ .CommonContext.SiteBasic.Name }}] " + c[1],
+			"body": util.Replace(map[string]string{
+				"[[ .Language ]]":        c[0],
+				"[[ .ResetTitle ]]":      c[1],
+				"[[ .ResetDes ]]":        c[2],
+				"[[ .ResetButton ]]":     c[3],
+				"[[ .EmailIsAutoSend ]]": c[4],
+			}, defaultResetMailBody),
+		})
+	}
+	mailQuotaTemplates, err := json.Marshal(quotaMails)
+	if err != nil {
+		panic(err)
+	}
+	DefaultSettings["mail_exceed_quota_template"] = string(mailQuotaTemplates)
+	DefaultSettings["disable_sub_address_email"] = "0"
+	sora.DefaultSettings["mail_exceed_quota_template"] = string(mailQuotaTemplates)
+	sora.DefaultSettings["disable_sub_address_email"] = "0"
+
+	// 空盒 Sora: payment receipt email template.
+	receiptMails := []map[string]string{}
+	for _, c := range soraReceiptMailContents {
+		receiptMails = append(receiptMails, map[string]string{
+			"language": c[0],
+			"title":    "[{{ .CommonContext.SiteBasic.Name }}] " + c[1],
+			"body": util.Replace(map[string]string{
+				"[[ .Language ]]":        c[0],
+				"[[ .ResetTitle ]]":      c[1],
+				"[[ .ResetDes ]]":        c[2],
+				"[[ .ResetButton ]]":     c[3],
+				"[[ .EmailIsAutoSend ]]": c[4],
+			}, defaultResetMailBody),
+		})
+	}
+	mailReceiptTemplates, err := json.Marshal(receiptMails)
+	if err != nil {
+		panic(err)
+	}
+	DefaultSettings["mail_receipt_template"] = string(mailReceiptTemplates)
+	sora.DefaultSettings["mail_receipt_template"] = string(mailReceiptTemplates)
+
+	// 空盒 Sora batch F: over-quota reminder email template.
+	overuseMails := []map[string]string{}
+	for _, c := range soraOveruseMailContents {
+		overuseMails = append(overuseMails, map[string]string{
+			"language": c[0],
+			"title":    "[{{ .CommonContext.SiteBasic.Name }}] " + c[1],
+			"body": util.Replace(map[string]string{
+				"[[ .Language ]]":        c[0],
+				"[[ .ResetTitle ]]":      c[1],
+				"[[ .ResetDes ]]":        c[2],
+				"[[ .ResetButton ]]":     c[3],
+				"[[ .EmailIsAutoSend ]]": c[4],
+			}, defaultResetMailBody),
+		})
+	}
+	mailOveruseTemplates, err := json.Marshal(overuseMails)
+	if err != nil {
+		panic(err)
+	}
+	DefaultSettings["mail_overuse_template"] = string(mailOveruseTemplates)
+	sora.DefaultSettings["mail_overuse_template"] = string(mailOveruseTemplates)
 
 	key := make([]byte, 32)
 	if _, err := io.ReadFull(rand.Reader, key); err != nil {
