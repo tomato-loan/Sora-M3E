@@ -9,8 +9,9 @@
 </p>
 
 <p align="center">
-  <img alt="Sora" src="https://img.shields.io/badge/Sora-1.0.0-2f6aa6">
+  <img alt="Sora" src="https://img.shields.io/badge/sora-v1.0.0-2f6aa6">
   <img alt="Based on Cloudreve" src="https://img.shields.io/badge/based%20on-Cloudreve%204.20.0-0b57d0">
+  <img alt="UI" src="https://img.shields.io/badge/UI-Material%20Design%203%20Expressive-6750a4">
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-6b7280">
 </p>
 
@@ -57,12 +58,12 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 空盒 Sora 版本 | 1.0.0（见 [CHANGELOG.md](CHANGELOG.md)） |
+| 空盒 Sora 版本 | sora v1.0.0（见 [CHANGELOG.md](CHANGELOG.md)） |
 | 上游后端 | [cloudreve/cloudreve](https://github.com/cloudreve/cloudreve) 标签 `4.20.0`，提交 `4ed77c12b03fc4bba6b42cc06b941e35166aa2ad` |
 | 上游前端 | [cloudreve/frontend](https://github.com/cloudreve/frontend) 提交 `092c1f54dfbead46213fc7d389283d8528779fc9`，改版后放在 `assets/` |
 | 许可证 | GPL-3.0，与上游相同，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE) |
 
-程序内部的版本号仍是 Cloudreve 的 `4.20.0`（数据库迁移和静态资源校验依赖它），空盒 Sora 的版本单独记为 `1.0.0`，显示在管理面板“概况”里。
+程序内部的版本号仍是 Cloudreve 的 `4.20.0`（数据库迁移和静态资源校验依赖它），空盒 Sora 的版本单独记为 `sora v1.0.0`，显示在管理面板“概况”里。
 
 ## 部署
 

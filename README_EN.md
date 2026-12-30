@@ -9,8 +9,9 @@
 </p>
 
 <p align="center">
-  <img alt="Sora" src="https://img.shields.io/badge/Sora-1.0.0-2f6aa6">
+  <img alt="Sora" src="https://img.shields.io/badge/sora-v1.0.0-2f6aa6">
   <img alt="Based on Cloudreve" src="https://img.shields.io/badge/based%20on-Cloudreve%204.20.0-0b57d0">
+  <img alt="UI" src="https://img.shields.io/badge/UI-Material%20Design%203%20Expressive-6750a4">
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-6b7280">
 </p>
 
@@ -57,12 +58,12 @@ The frontend UI was redone against the [M3 Expressive](https://m3.material.io/bl
 
 | Item | Details |
 | --- | --- |
-| Sora version | 1.0.0 (see [CHANGELOG.md](CHANGELOG.md)) |
+| Sora version | sora v1.0.0 (see [CHANGELOG.md](CHANGELOG.md)) |
 | Upstream backend | [cloudreve/cloudreve](https://github.com/cloudreve/cloudreve) tag `4.20.0`, commit `4ed77c12b03fc4bba6b42cc06b941e35166aa2ad` |
 | Upstream frontend | [cloudreve/frontend](https://github.com/cloudreve/frontend) commit `092c1f54dfbead46213fc7d389283d8528779fc9`, modified and kept in `assets/` |
 | License | GPL-3.0, same as upstream, see [LICENSE](LICENSE) and [NOTICE](NOTICE) |
 
-Internally the program still reports Cloudreve `4.20.0` (database migrations and the static bundle check depend on it). The Sora version, `1.0.0`, is tracked separately and shown on the dashboard summary.
+Internally the program still reports Cloudreve `4.20.0` (database migrations and the static bundle check depend on it). The Sora version, `sora v1.0.0`, is tracked separately and shown on the dashboard summary.
 
 ## Deploy
 

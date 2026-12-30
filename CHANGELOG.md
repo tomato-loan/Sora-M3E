@@ -3,7 +3,7 @@
 空盒 Sora 的版本号独立于 Cloudreve。每个版本都注明它所基于的 Cloudreve 版本。
 Sora versions are numbered on their own; each entry names the Cloudreve release it is built on.
 
-## 1.0.0 — 2026-12-30
+## sora v1.0.0 — 2026-12-30
 
 基于 Cloudreve 4.20.0（`4ed77c1`）与 cloudreve/frontend `092c1f5`。这是空盒 Sora 的第一个版本，包含相对 Cloudreve 社区版的全部改动。
 Built on Cloudreve 4.20.0 (`4ed77c1`) and cloudreve/frontend `092c1f5`. The first Sora release, covering every change from the Cloudreve community edition.

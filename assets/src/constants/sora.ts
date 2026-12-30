@@ -2,7 +2,7 @@
 // SORA_VERSION is the Sora edition version; the Cloudreve base it is built on keeps its own
 // version (the backend reports it, and the static bundle must match it).
 
-export const SORA_VERSION = "1.0.0";
+export const SORA_VERSION = "sora v1.0.0";
 export const SORA_BASE_CLOUDREVE = "4.20.0";
 export const SORA_BASE_COMMIT = "4ed77c1";
 
@@ -34,7 +34,7 @@ export interface SoraRelease {
 
 export const SORA_RELEASES: SoraRelease[] = [
   {
-    version: "1.0.0",
+    version: "sora v1.0.0",
     date: "2026-12-30",
     added: [
       "v100.checkin",
