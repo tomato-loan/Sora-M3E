@@ -17,6 +17,31 @@
 
 空盒 Sora 是基于 [Cloudreve](https://github.com/cloudreve/cloudreve) 社区版 **4.20.0**（提交 `4ed77c1`）改版的个人云盘。社区版没有的 Pro 功能由改版开发者自己写代码实现，并加入了官网首页；前端 UI 同时改为 Material Design 3 Expressive（M3E）。前后端都在这个仓库：Go 后端在根目录，React 前端在 `assets/`。
 
+## 预览
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/site-hero.jpg" alt="官网首页"><br>官网首页</td>
+    <td align="center" width="33%"><img src="docs/screenshots/site-features.jpg" alt="官网功能"><br>官网功能</td>
+    <td align="center" width="33%"><img src="docs/screenshots/site-store.jpg" alt="盒子商店"><br>盒子商店</td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/files.jpg" alt="我的文件"><br>我的文件</td>
+    <td align="center" width="33%"><img src="docs/screenshots/appearance.jpg" alt="显示模式与主题色"><br>显示模式与主题色</td>
+    <td align="center" width="33%"><img src="docs/screenshots/navigation.jpg" alt="导航抽屉"><br>导航抽屉</td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/site-opensource.jpg" alt="开源区"><br>开源区</td>
+    <td align="center" width="33%"><img src="docs/screenshots/about.jpg" alt="关于"><br>关于</td>
+    <td align="center" width="33%"><img src="docs/screenshots/shop.jpg" alt="商店"><br>商店</td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/admin-home.jpg" alt="面板首页"><br>面板首页</td>
+    <td align="center" width="33%"><img src="docs/screenshots/admin-sora.jpg" alt="空盒 Sora"><br>空盒 Sora</td>
+    <td align="center" width="33%"><img src="docs/screenshots/admin-settings.jpg" alt="参数设置"><br>参数设置</td>
+  </tr>
+</table>
+
 ## 增加的功能
 
 **自写实现的 Pro 功能**
